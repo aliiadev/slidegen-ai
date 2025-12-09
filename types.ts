@@ -42,6 +42,7 @@ export interface Presentation {
   subtitle: string;
   slides: Slide[];
   theme: Theme;
+  customBackground?: string; // Custom background URL or base64
 }
 
 export interface GeneratorSettings {
@@ -51,4 +52,5 @@ export interface GeneratorSettings {
   slideCount: number;
   theme: Theme;
   contentModel?: string; // OpenRouter model ID for content generation
+  customBackground?: string; // Custom background URL or base64
 }

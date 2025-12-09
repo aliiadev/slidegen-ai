@@ -3,9 +3,11 @@ import { GeneratorSettings, Presentation, Slide } from './types';
 import InputForm from './components/InputForm';
 import SlidePreview from './components/SlidePreview';
 import SlideEditor from './components/SlideEditor';
+import ProgressBar from './components/ProgressBar';
 import { generatePresentationStructure, generateSlideImage, getImageModels } from './services/geminiService';
 import { exportPresentation } from './utils/pptGenerator';
 import { Download, ChevronLeft, ChevronRight, Edit3, MessageSquare, MonitorPlay, ImageIcon } from 'lucide-react';
+import { useProgress } from './hooks/useProgress';
 
 type ImageModel = { id: string; name: string; description: string };
 
@@ -18,6 +20,10 @@ const App: React.FC = () => {
   const [imageModels, setImageModels] = useState<ImageModel[]>([]);
   const [selectedModel, setSelectedModel] = useState<string>('');
   const [isEditorOpen, setIsEditorOpen] = useState(false);
+
+  // Progress hooks
+  const presentationProgress = useProgress({ duration: 15000 }); // 15s estimated
+  const imageProgress = useProgress({ duration: 10000 }); // 10s estimated
 
   // Fetch available models on mount
   useEffect(() => {
@@ -32,11 +38,14 @@ const App: React.FC = () => {
   const handleGenerate = async (settings: GeneratorSettings) => {
     setIsGenerating(true);
     setError(null);
+    presentationProgress.start();
     try {
       const result = await generatePresentationStructure(settings);
+      presentationProgress.complete();
       setPresentation(result);
       setCurrentSlideIndex(0);
     } catch (err: any) {
+      presentationProgress.reset();
       setError(err.message || "Failed to generate presentation. Please try again.");
     } finally {
       setIsGenerating(false);
@@ -47,8 +56,10 @@ const App: React.FC = () => {
     if (!presentation) return;
 
     setGeneratingImages(prev => ({ ...prev, [slideId]: true }));
+    imageProgress.start();
     try {
       const imageUrl = await generateSlideImage(prompt, selectedModel);
+      imageProgress.complete();
       setPresentation(prev => {
         if (!prev) return null;
         return {
@@ -57,6 +68,7 @@ const App: React.FC = () => {
         };
       });
     } catch (e: any) {
+      imageProgress.reset();
       console.error(e);
       alert(e.message || "Failed to generate image. Vui lòng thử model khác.");
     } finally {
@@ -104,10 +116,28 @@ const App: React.FC = () => {
 
   if (!presentation) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <InputForm onGenerate={handleGenerate} isGenerating={isGenerating} />
+      <div className="min-h-screen bg-slate-50 overflow-y-auto py-8">
+        <div className="flex items-center justify-center min-h-full p-4">
+          <div className="w-full max-w-3xl">
+            <InputForm
+              onGenerate={handleGenerate}
+              isGenerating={isGenerating}
+              progress={presentationProgress.progress}
+            />
+            {isGenerating && (
+              <div className="mt-4 px-6">
+                <ProgressBar
+                  progress={presentationProgress.progress}
+                  label="Generating presentation..."
+                  elapsedTime={presentationProgress.formattedTime}
+                  color="bg-blue-600"
+                />
+              </div>
+            )}
+          </div>
+        </div>
         {error && (
-          <div className="absolute top-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded">
+          <div className="fixed top-4 left-1/2 -translate-x-1/2 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded z-50">
             {error}
           </div>
         )}
@@ -200,6 +230,7 @@ const App: React.FC = () => {
             <SlidePreview
               slide={currentSlide}
               theme={presentation.theme}
+              customBackground={presentation.customBackground}
               onGenerateImage={handleGenerateImage}
               isGeneratingImage={generatingImages[currentSlide.id]}
             />

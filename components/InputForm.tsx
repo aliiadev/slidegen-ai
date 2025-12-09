@@ -1,25 +1,35 @@
 
 import React, { useState, useEffect } from 'react';
 import { GeneratorSettings, Theme } from '../types';
-import { Layers, FileText, Type, Palette, Wand2, Cpu } from 'lucide-react';
-import { getOpenRouterModels, OpenRouterModel } from '../services/geminiService';
+import { Layers, FileText, Type, Palette, Wand2, Cpu, ImageIcon, Loader2 } from 'lucide-react';
+import { getOpenRouterModels, OpenRouterModel, generateSlideImage, getImageModels } from '../services/geminiService';
+import ProgressBar from './ProgressBar';
+import { useProgress } from '../hooks/useProgress';
 
 interface Props {
   onGenerate: (settings: GeneratorSettings) => void;
   isGenerating: boolean;
+  progress?: number;
 }
 
-const InputForm: React.FC<Props> = ({ onGenerate, isGenerating }) => {
+const InputForm: React.FC<Props> = ({ onGenerate, isGenerating, progress = 0 }) => {
   const [settings, setSettings] = useState<GeneratorSettings>({
     topic: '',
     sourceText: '',
     tone: 'business',
     slideCount: 8,
     theme: Theme.CorporateBlue,
-    contentModel: ''
+    contentModel: '',
+    customBackground: ''
   });
   const [contentModels, setContentModels] = useState<OpenRouterModel[]>([]);
   const [loadingModels, setLoadingModels] = useState(true);
+  const [isGeneratingBg, setIsGeneratingBg] = useState(false);
+  const [imageModels, setImageModels] = useState<{ id: string; name: string }[]>([]);
+  const [selectedImageModel, setSelectedImageModel] = useState('');
+
+  // Progress for background generation
+  const bgProgress = useProgress({ duration: 10000 });
 
   // Fetch OpenRouter models on mount
   useEffect(() => {
@@ -30,7 +40,36 @@ const InputForm: React.FC<Props> = ({ onGenerate, isGenerating }) => {
       }
       setLoadingModels(false);
     });
+
+    // Fetch image models for background generation
+    getImageModels().then(models => {
+      setImageModels(models);
+      if (models.length > 0) {
+        setSelectedImageModel(models[0].id);
+      }
+    });
   }, []);
+
+  // Generate AI background
+  const handleGenerateBg = async () => {
+    if (!settings.topic) {
+      alert('Please enter a topic first');
+      return;
+    }
+    setIsGeneratingBg(true);
+    bgProgress.start();
+    try {
+      const prompt = `Abstract professional presentation background for topic: ${settings.topic}. Style: modern, elegant, subtle gradient, minimal, corporate. No text, no objects, just atmospheric background.`;
+      const imageUrl = await generateSlideImage(prompt, selectedImageModel);
+      bgProgress.complete();
+      setSettings(prev => ({ ...prev, customBackground: imageUrl }));
+    } catch (e: any) {
+      bgProgress.reset();
+      alert(e.message || 'Failed to generate background');
+    } finally {
+      setIsGeneratingBg(false);
+    }
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -168,6 +207,87 @@ const InputForm: React.FC<Props> = ({ onGenerate, isGenerating }) => {
                 </span>
               </button>
             ))}
+          </div>
+        </div>
+
+        {/* Custom Background */}
+        <div className="border border-slate-200 rounded-lg p-4 bg-slate-50">
+          <label className="block text-sm font-medium text-slate-700 mb-2 flex items-center gap-2">
+            <ImageIcon className="w-4 h-4" /> Custom Background (Optional)
+          </label>
+
+          <div className="space-y-3">
+            {/* URL Input */}
+            <input
+              type="url"
+              className="w-full px-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none"
+              placeholder="Paste image URL (e.g., https://images.unsplash.com/...)"
+              value={settings.customBackground?.startsWith('data:') ? '' : settings.customBackground}
+              onChange={e => setSettings({ ...settings, customBackground: e.target.value })}
+            />
+
+            {/* AI Generate Section */}
+            <div className="flex gap-2 items-center">
+              <select
+                className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                value={selectedImageModel}
+                onChange={e => setSelectedImageModel(e.target.value)}
+              >
+                {imageModels.map(m => (
+                  <option key={m.id} value={m.id}>{m.name}</option>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={handleGenerateBg}
+                disabled={isGeneratingBg || !settings.topic}
+                className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 disabled:bg-slate-400 disabled:cursor-not-allowed flex items-center gap-2"
+              >
+                {isGeneratingBg ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {bgProgress.progress}%
+                  </>
+                ) : (
+                  <>
+                    <Wand2 className="w-4 h-4" />
+                    AI Generate
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Background generation progress */}
+            {isGeneratingBg && (
+              <ProgressBar
+                progress={bgProgress.progress}
+                size="sm"
+                color="bg-purple-600"
+                showPercentage={false}
+              />
+            )}
+
+            {/* Preview */}
+            {settings.customBackground && (
+              <div className="relative">
+                <img
+                  src={settings.customBackground}
+                  alt="Background preview"
+                  className="w-full h-24 object-cover rounded-lg border border-slate-200"
+                />
+                <button
+                  type="button"
+                  onClick={() => setSettings({ ...settings, customBackground: '' })}
+                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                >
+                  ✕
+                </button>
+              </div>
+            )}
+
+            <p className="text-xs text-slate-400">
+              Leave empty to use default theme background. AI generation uses your topic to create a matching background.
+            </p>
           </div>
         </div>
 

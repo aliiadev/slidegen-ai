@@ -19,25 +19,57 @@ export const generatePresentationStructure = async (settings: GeneratorSettings)
     throw new Error("Vui lòng chọn một AI model để tạo content");
   }
 
-  const systemInstruction = `You are a world-class presentation designer. 
-  Create a detailed PowerPoint blueprint based on the user's request. 
-  Ensure the content is structured, engaging, and fits the requested tone (${settings.tone}).
-  The output must be strictly valid JSON matching this schema:
-  ${JSON.stringify(presentationSchema, null, 2)}
-  
-  Layout options: title, bullets, split_image_right, split_image_left, chart, statement
-  Include diverse layouts. If the content involves data or statistics, use the 'chart' layout.
-  For the 'title' layout, content can be empty or a short motto.
-  For 'statement' layout, content should be a single powerful sentence.
-  Speaker notes should be conversational and detailed.
-  IMPORTANT: Return ONLY valid JSON, no markdown code blocks.`;
+  const toneGuide: Record<string, string> = {
+    business: "Professional, data-driven, confident. Use industry terminology where appropriate.",
+    friendly: "Warm, approachable, conversational. Use simple language and relatable examples.",
+    academic: "Scholarly, well-researched, precise. Include citations concepts and formal structure.",
+    persuasive: "Compelling, action-oriented, emotionally engaging. Use powerful calls-to-action."
+  };
 
-  const prompt = `
-    Topic: ${settings.topic}
-    Source Material: ${settings.sourceText ? settings.sourceText.substring(0, 10000) : "Generate comprehensive content based on the topic."}
-    Number of Slides: ${settings.slideCount}
-    Target Audience Tone: ${settings.tone}
-  `;
+  const systemInstruction = `You are a world-class presentation designer with expertise in storytelling and visual communication.
+
+TASK: Create a professional PowerPoint presentation blueprint.
+
+OUTPUT FORMAT: Return ONLY valid JSON (no markdown, no code blocks, no explanations).
+
+JSON SCHEMA:
+${JSON.stringify(presentationSchema, null, 2)}
+
+LAYOUT GUIDE:
+- "title": Opening slide with main title and subtitle. Content: empty or short tagline.
+- "bullets": Standard content with 3-5 bullet points. Most common layout.
+- "split_image_right": Text on left, image placeholder on right. Good for explaining concepts.
+- "split_image_left": Image on left, text on right. Good for storytelling.
+- "chart": Data visualization. Requires chartData with type (bar/pie/line), labels, values.
+- "statement": Single impactful quote or key message. Content: one powerful sentence.
+
+CONTENT GUIDELINES:
+1. First slide must be "title" layout with compelling title and subtitle
+2. Use diverse layouts - don't repeat same layout consecutively
+3. Each bullet point: concise (10-15 words max), actionable, valuable
+4. Include at least one "chart" if topic involves data/statistics/comparisons
+5. Include at least one "statement" for emphasis on key message
+6. End with a strong "bullets" or "statement" slide (conclusion/call-to-action)
+
+IMAGE PROMPTS:
+- Write detailed, visual prompts for AI image generation
+- Style: professional, modern, corporate-appropriate
+- Format: "[Subject] in [style], [colors], [mood], high quality, detailed"
+
+SPEAKER NOTES:
+- Conversational talking points for presenter
+- Include key points to emphasize, transitions, timing hints
+- 3-5 sentences per slide
+
+TONE: ${toneGuide[settings.tone] || toneGuide.business}`;
+
+  const prompt = `Create a ${settings.slideCount}-slide presentation about:
+
+TOPIC: ${settings.topic}
+
+${settings.sourceText ? `REFERENCE MATERIAL:\n${settings.sourceText.substring(0, 8000)}` : "Generate comprehensive, well-researched content based on the topic."}
+
+Remember: Output ONLY valid JSON, exactly matching the schema provided.`;
 
   // Call OpenRouter via backend API
   const response = await fetch("/api/openrouter/generate", {
@@ -69,10 +101,11 @@ export const generatePresentationStructure = async (settings: GeneratorSettings)
     }
     cleanJson = cleanJson.trim();
 
-    const parsed = JSON.parse(cleanJson) as Omit<Presentation, 'theme'>;
+    const parsed = JSON.parse(cleanJson) as Omit<Presentation, 'theme' | 'customBackground'>;
     return {
       ...parsed,
       theme: settings.theme,
+      customBackground: settings.customBackground,
       slides: parsed.slides.map((s, i) => ({ ...s, id: `slide-${i}-${Date.now()}` }))
     };
   } catch (e) {

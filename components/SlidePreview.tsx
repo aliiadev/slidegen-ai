@@ -7,6 +7,7 @@ import { Image as ImageIcon, Loader2, Wand2 } from 'lucide-react';
 interface Props {
   slide: Slide;
   theme: Theme;
+  customBackground?: string; // Custom background URL or base64
   onGenerateImage?: (slideId: string, prompt: string) => void;
   isGeneratingImage?: boolean;
 }
@@ -19,9 +20,10 @@ const themeBackgrounds: Partial<Record<Theme, string>> = {
   [Theme.AbstractWaves]: "https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=1920&auto=format&fit=crop",
 };
 
-const SlidePreview: React.FC<Props> = ({ slide, theme, onGenerateImage, isGeneratingImage }) => {
+const SlidePreview: React.FC<Props> = ({ slide, theme, customBackground, onGenerateImage, isGeneratingImage }) => {
   const themeClasses = getThemeClasses(theme);
-  const bgImage = themeBackgrounds[theme];
+  // Priority: customBackground > themeBackground
+  const bgImage = customBackground || themeBackgrounds[theme];
 
   // Inline style for background image if present
   const slideStyle: React.CSSProperties = bgImage ? {
@@ -95,8 +97,17 @@ const SlidePreview: React.FC<Props> = ({ slide, theme, onGenerateImage, isGenera
                       disabled={isGeneratingImage}
                       className="px-4 py-2 bg-blue-600/90 text-white rounded-full text-xs font-bold hover:bg-blue-600 transition-colors flex items-center gap-2 shadow-sm z-10 cursor-pointer"
                     >
-                      {isGeneratingImage ? <Loader2 className="w-3 h-3 animate-spin" /> : <Wand2 className="w-3 h-3" />}
-                      Generate Image
+                      {isGeneratingImage ? (
+                        <>
+                          <Loader2 className="w-3 h-3 animate-spin" />
+                          Generating...
+                        </>
+                      ) : (
+                        <>
+                          <Wand2 className="w-3 h-3" />
+                          Generate Image
+                        </>
+                      )}
                     </button>
                   )}
                 </div>

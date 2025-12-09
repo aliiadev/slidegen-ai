@@ -30,14 +30,27 @@ export const exportPresentation = (presentation: Presentation) => {
   pptx.layout = 'LAYOUT_16x9';
 
   const colors = themeColors[presentation.theme];
-  const bgImage = themeBackgrounds[presentation.theme];
+
+  // Priority: customBackground > themeBackground > solid color
+  const customBg = presentation.customBackground;
+  const themeBg = themeBackgrounds[presentation.theme];
+  const bgImage = customBg || themeBg;
 
   pptx.author = '';
   pptx.company = '';
   pptx.title = presentation.title;
 
-  // Master Slide Definition
-  const masterBackground = bgImage ? { path: bgImage } : { color: colors.bg };
+  // Master Slide Definition - handle base64 vs URL
+  const getMasterBackground = () => {
+    if (bgImage) {
+      if (bgImage.startsWith('data:')) {
+        return { data: bgImage };
+      }
+      return { path: bgImage };
+    }
+    return { color: colors.bg };
+  };
+  const masterBackground = getMasterBackground();
   const footerColor = bgImage ? 'FFFFFF' : colors.text;
 
   pptx.defineSlideMaster({
@@ -59,13 +72,21 @@ export const exportPresentation = (presentation: Presentation) => {
     ]
   });
 
+  // Available transitions for variety
+  const transitions = ['fade', 'push', 'wipe', 'zoom', 'cover'] as const;
+
   // 1. Title Slide
   const slide1 = pptx.addSlide();
+  slide1.transition = { type: 'fade', speed: 'medium' };
   // Override background if image exists, otherwise inherit master? 
   // Actually addSlide({ masterName: 'MASTER_SLIDE' }) inherits.
   // But for title slide we might want a clean one. Let's use master for consistency.
   if (bgImage) {
-    slide1.background = { path: bgImage };
+    if (bgImage.startsWith('data:')) {
+      slide1.background = { data: bgImage };
+    } else {
+      slide1.background = { path: bgImage };
+    }
   } else {
     slide1.background = { color: colors.bg };
   }
@@ -84,8 +105,13 @@ export const exportPresentation = (presentation: Presentation) => {
   });
 
   // 2. Content Slides
-  presentation.slides.forEach((slide: Slide) => {
+  presentation.slides.forEach((slide: Slide, index: number) => {
     const s = pptx.addSlide({ masterName: 'MASTER_SLIDE' });
+
+    // Apply varied transitions - cycle through available transitions
+    const transitionType = transitions[index % transitions.length];
+    s.transition = { type: transitionType, speed: 'medium' };
+
     s.addNotes(slide.speakerNotes);
 
     // Slide Title
