@@ -43,7 +43,7 @@ npm run dev
 npm run server
 ```
 
-- Frontend: http://localhost:5173
+- Frontend: http://localhost:3000
 - Backend: http://localhost:3001
 
 ## Project Structure
