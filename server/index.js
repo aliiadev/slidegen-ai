@@ -170,10 +170,67 @@ app.post('/api/openrouter/generate', async (req, res) => {
     }
 });
 
+// Optimize image prompt using AI
+app.post('/api/optimize-prompt', async (req, res) => {
+    const { prompt, type = 'image', model } = req.body;
+
+    if (!prompt) {
+        return res.status(400).json({ error: 'Prompt is required' });
+    }
+
+    // Use provided model or default to a free one
+    const selectedModel = model || 'google/gemma-2-9b-it:free';
+    console.log(`[${new Date().toISOString()}] Optimizing prompt with ${selectedModel}: "${prompt.substring(0, 50)}..."`);
+
+    try {
+        const systemPrompt = type === 'background'
+            ? `You are an expert at writing prompts for AI image generation. Convert the user's simple description into an optimized prompt for generating a professional presentation BACKGROUND image.
+
+Rules:
+- Output ONLY the optimized prompt, nothing else
+- Focus on abstract, atmospheric visuals
+- Include style keywords: colors, gradients, lighting, mood
+- Add quality keywords: high quality, detailed, 4k, professional
+- NO text, NO objects, NO people - just abstract background
+- Keep it under 150 words`
+            : `You are an expert at writing prompts for AI image generation. Convert the user's simple description into an optimized prompt for generating a professional illustration.
+
+Rules:
+- Output ONLY the optimized prompt, nothing else
+- Be specific about style: modern, corporate, clean, professional
+- Include composition details: layout, lighting, colors
+- Add quality keywords: high quality, detailed, 4k
+- Keep it under 150 words`;
+
+        const completion = await openrouter.chat.send({
+            model: selectedModel,
+            messages: [
+                { role: 'system', content: systemPrompt },
+                { role: 'user', content: prompt }
+            ]
+        });
+
+
+        const optimizedPrompt = completion.choices?.[0]?.message?.content?.trim();
+
+        if (!optimizedPrompt) {
+            throw new Error('No response from AI');
+        }
+
+        console.log(`[${new Date().toISOString()}] Prompt optimized successfully`);
+        res.json({ optimizedPrompt });
+    } catch (error) {
+        console.error("Prompt optimization failed:", error);
+        res.status(500).json({ error: 'Failed to optimize prompt' });
+    }
+});
+
 app.listen(PORT, () => {
     console.log(`🚀 Image API Server running at http://localhost:${PORT}`);
     console.log(`   POST /api/generate-image - Generate image from prompt`);
+    console.log(`   POST /api/optimize-prompt - Optimize image prompt`);
     console.log(`   GET  /api/openrouter/models - Get free OpenRouter models`);
     console.log(`   POST /api/openrouter/generate - Generate content via OpenRouter`);
     console.log(`   GET  /api/health - Health check`);
 });
+

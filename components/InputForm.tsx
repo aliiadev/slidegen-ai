@@ -1,8 +1,7 @@
-
 import React, { useState, useEffect } from 'react';
 import { GeneratorSettings, Theme } from '../types';
-import { Layers, FileText, Type, Palette, Wand2, Cpu, ImageIcon, Loader2 } from 'lucide-react';
-import { getOpenRouterModels, OpenRouterModel, generateSlideImage, getImageModels } from '../services/geminiService';
+import { Layers, FileText, Type, Palette, Wand2, Cpu, ImageIcon, Loader2, Sparkles } from 'lucide-react';
+import { getOpenRouterModels, OpenRouterModel, generateSlideImage, getImageModels, optimizePrompt } from '../services/geminiService';
 import ProgressBar from './ProgressBar';
 import { useProgress } from '../hooks/useProgress';
 
@@ -27,6 +26,8 @@ const InputForm: React.FC<Props> = ({ onGenerate, isGenerating, progress = 0 }) 
   const [isGeneratingBg, setIsGeneratingBg] = useState(false);
   const [imageModels, setImageModels] = useState<{ id: string; name: string }[]>([]);
   const [selectedImageModel, setSelectedImageModel] = useState('');
+  const [bgPrompt, setBgPrompt] = useState('');
+  const [isOptimizing, setIsOptimizing] = useState(false);
 
   // Progress for background generation
   const bgProgress = useProgress({ duration: 10000 });
@@ -50,16 +51,34 @@ const InputForm: React.FC<Props> = ({ onGenerate, isGenerating, progress = 0 }) 
     });
   }, []);
 
+  // Optimize background prompt
+  const handleOptimizeBgPrompt = async () => {
+    if (!bgPrompt) {
+      alert('Please enter a prompt to optimize');
+      return;
+    }
+    setIsOptimizing(true);
+    try {
+      const optimized = await optimizePrompt(bgPrompt, 'background', settings.contentModel);
+      setBgPrompt(optimized);
+    } catch (e: any) {
+      alert(e.message || 'Failed to optimize prompt');
+    } finally {
+      setIsOptimizing(false);
+    }
+  };
+
   // Generate AI background
   const handleGenerateBg = async () => {
-    if (!settings.topic) {
-      alert('Please enter a topic first');
+    if (!bgPrompt && !settings.topic) {
+      alert('Please enter a background prompt or topic first');
       return;
     }
     setIsGeneratingBg(true);
     bgProgress.start();
     try {
-      const prompt = `Abstract professional presentation background for topic: ${settings.topic}. Style: modern, elegant, subtle gradient, minimal, corporate. No text, no objects, just atmospheric background.`;
+      // Use custom prompt if provided, otherwise generate from topic
+      const prompt = bgPrompt || `Abstract professional presentation background for topic: ${settings.topic}. Style: modern, elegant, subtle gradient, minimal, corporate. No text, no objects, just atmospheric background.`;
       const imageUrl = await generateSlideImage(prompt, selectedImageModel);
       bgProgress.complete();
       setSettings(prev => ({ ...prev, customBackground: imageUrl }));
@@ -227,70 +246,89 @@ const InputForm: React.FC<Props> = ({ onGenerate, isGenerating, progress = 0 }) 
             />
 
             {/* AI Generate Section */}
-            <div className="flex gap-2 items-center">
-              <select
-                className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
-                value={selectedImageModel}
-                onChange={e => setSelectedImageModel(e.target.value)}
-              >
-                {imageModels.map(m => (
-                  <option key={m.id} value={m.id}>{m.name}</option>
-                ))}
-              </select>
-              <button
-                type="button"
-                onClick={handleGenerateBg}
-                disabled={isGeneratingBg || !settings.topic}
-                className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 disabled:bg-slate-400 disabled:cursor-not-allowed flex items-center gap-2"
-              >
-                {isGeneratingBg ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    {bgProgress.progress}%
-                  </>
-                ) : (
-                  <>
-                    <Wand2 className="w-4 h-4" />
-                    AI Generate
-                  </>
-                )}
-              </button>
-            </div>
-
-            {/* Background generation progress */}
-            {isGeneratingBg && (
-              <ProgressBar
-                progress={bgProgress.progress}
-                size="sm"
-                color="bg-purple-600"
-                showPercentage={false}
-              />
-            )}
-
-            {/* Preview */}
-            {settings.customBackground && (
-              <div className="relative">
-                <img
-                  src={settings.customBackground}
-                  alt="Background preview"
-                  className="w-full h-24 object-cover rounded-lg border border-slate-200"
+            <div className="space-y-2">
+              <div className="flex gap-2">
+                <textarea
+                  className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 outline-none resize-none"
+                  placeholder="Describe your background (e.g., 'Blue gradient', 'Dark purple waves')"
+                  rows={2}
+                  value={bgPrompt}
+                  onChange={e => setBgPrompt(e.target.value)}
                 />
                 <button
                   type="button"
-                  onClick={() => setSettings({ ...settings, customBackground: '' })}
-                  className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                  onClick={handleOptimizeBgPrompt}
+                  disabled={isOptimizing || !bgPrompt}
+                  className="px-3 py-2 bg-amber-500 text-white rounded-lg text-sm font-medium hover:bg-amber-600 disabled:bg-slate-300 disabled:cursor-not-allowed flex items-center gap-1 self-start"
+                  title="Optimize prompt with AI"
                 >
-                  ✕
+                  {isOptimizing ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
                 </button>
               </div>
-            )}
+              <div className="flex gap-2 items-center">
+                <select
+                  className="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"
+                  value={selectedImageModel}
+                  onChange={e => setSelectedImageModel(e.target.value)}
+                >
+                  {imageModels.map(m => (
+                    <option key={m.id} value={m.id}>{m.name}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  onClick={handleGenerateBg}
+                  disabled={isGeneratingBg || (!bgPrompt && !settings.topic)}
+                  className="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 disabled:bg-slate-400 disabled:cursor-not-allowed flex items-center gap-2"
+                >
+                  {isGeneratingBg ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      {bgProgress.progress}%
+                    </>
+                  ) : (
+                    <>
+                      <Wand2 className="w-4 h-4" />
+                      AI Generate
+                    </>
+                  )}
+                </button>
+              </div>
 
-            <p className="text-xs text-slate-400">
-              Leave empty to use default theme background. AI generation uses your topic to create a matching background.
-            </p>
+              {/* Background generation progress */}
+              {isGeneratingBg && (
+                <ProgressBar
+                  progress={bgProgress.progress}
+                  size="sm"
+                  color="bg-purple-600"
+                  showPercentage={false}
+                />
+              )}
+
+              {/* Preview */}
+              {settings.customBackground && (
+                <div className="relative">
+                  <img
+                    src={settings.customBackground}
+                    alt="Background preview"
+                    className="w-full h-24 object-cover rounded-lg border border-slate-200"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setSettings({ ...settings, customBackground: '' })}
+                    className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                  >
+                    ✕
+                  </button>
+                </div>
+              )}
+
+              <p className="text-xs text-slate-400">
+                Enter a custom prompt above or leave empty to auto-generate from topic.
+              </p>
+            </div>
           </div>
         </div>
-
         {/* Action Button */}
         <button
           type="submit"

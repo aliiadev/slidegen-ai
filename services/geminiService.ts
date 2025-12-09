@@ -163,3 +163,24 @@ export const getOpenRouterModels = async (): Promise<OpenRouterModel[]> => {
     return [];
   }
 };
+
+// Optimize image prompt using AI
+export const optimizePrompt = async (
+  prompt: string,
+  type: 'background' | 'image' = 'image',
+  model?: string
+): Promise<string> => {
+  const response = await fetch("/api/optimize-prompt", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ prompt, type, model }),
+  });
+
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error(data.error || 'Failed to optimize prompt');
+  }
+
+  return data.optimizedPrompt;
+};
