@@ -7,7 +7,8 @@ import { Image as ImageIcon, Loader2, Wand2 } from 'lucide-react';
 interface Props {
   slide: Slide;
   theme: Theme;
-  customBackground?: string; // Custom background URL or base64
+  customBackground?: string;
+  textColor?: string; // Presentation-level text color
   onGenerateImage?: (slideId: string, prompt: string) => void;
   isGeneratingImage?: boolean;
 }
@@ -20,17 +21,23 @@ const themeBackgrounds: Partial<Record<Theme, string>> = {
   [Theme.AbstractWaves]: "https://images.unsplash.com/photo-1557683316-973673baf926?q=80&w=1920&auto=format&fit=crop",
 };
 
-const SlidePreview: React.FC<Props> = ({ slide, theme, customBackground, onGenerateImage, isGeneratingImage }) => {
+const SlidePreview: React.FC<Props> = ({ slide, theme, customBackground, textColor, onGenerateImage, isGeneratingImage }) => {
   const themeClasses = getThemeClasses(theme);
   // Priority: customBackground > themeBackground
   const bgImage = customBackground || themeBackgrounds[theme];
 
+  // Priority: slide.textColor > presentation textColor > theme default
+  const effectiveTextColor = slide.textColor || textColor;
+
   // Inline style for background image if present
-  const slideStyle: React.CSSProperties = bgImage ? {
-    backgroundImage: `linear-gradient(rgba(0,0,0,${themeClasses.overlayOpacity || 0.1}), rgba(0,0,0,${themeClasses.overlayOpacity || 0.1})), url(${bgImage})`,
-    backgroundSize: 'cover',
-    backgroundPosition: 'center'
-  } : {};
+  const slideStyle: React.CSSProperties = {
+    ...(bgImage ? {
+      backgroundImage: `linear-gradient(rgba(0,0,0,${themeClasses.overlayOpacity || 0.1}), rgba(0,0,0,${themeClasses.overlayOpacity || 0.1})), url(${bgImage})`,
+      backgroundSize: 'cover',
+      backgroundPosition: 'center'
+    } : {}),
+    ...(effectiveTextColor ? { color: effectiveTextColor } : {})
+  };
 
   const renderContent = () => {
     switch (slide.layout) {

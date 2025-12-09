@@ -35,6 +35,7 @@ export interface Slide {
   imagePrompt?: string;
   generatedImage?: string; // base64 or url
   chartData?: ChartData;
+  textColor?: string; // Custom text color for this slide (hex)
 }
 
 export interface Presentation {
@@ -43,6 +44,7 @@ export interface Presentation {
   slides: Slide[];
   theme: Theme;
   customBackground?: string; // Custom background URL or base64
+  textColor?: string; // Default text color for all slides (hex)
 }
 
 export interface GeneratorSettings {
@@ -53,4 +55,5 @@ export interface GeneratorSettings {
   theme: Theme;
   contentModel?: string; // OpenRouter model ID for content generation
   customBackground?: string; // Custom background URL or base64
+  textColor?: string; // Default text color (hex)
 }

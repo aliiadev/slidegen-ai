@@ -101,11 +101,12 @@ Remember: Output ONLY valid JSON, exactly matching the schema provided.`;
     }
     cleanJson = cleanJson.trim();
 
-    const parsed = JSON.parse(cleanJson) as Omit<Presentation, 'theme' | 'customBackground'>;
+    const parsed = JSON.parse(cleanJson) as Omit<Presentation, 'theme' | 'customBackground' | 'textColor'>;
     return {
       ...parsed,
       theme: settings.theme,
       customBackground: settings.customBackground,
+      textColor: settings.textColor,
       slides: parsed.slides.map((s, i) => ({ ...s, id: `slide-${i}-${Date.now()}` }))
     };
   } catch (e) {

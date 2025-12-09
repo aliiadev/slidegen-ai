@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Slide, SlideLayout } from '../types';
-import { X, Save, ImageIcon, Wand2, Plus, Trash2 } from 'lucide-react';
+import { X, Save, ImageIcon, Wand2, Plus, Trash2, Type } from 'lucide-react';
 
 interface Props {
     slide: Slide;
@@ -23,6 +23,7 @@ const SlideEditor: React.FC<Props> = ({
     const [content, setContent] = useState<string[]>(slide.content);
     const [speakerNotes, setSpeakerNotes] = useState(slide.speakerNotes);
     const [layout, setLayout] = useState<SlideLayout>(slide.layout);
+    const [textColor, setTextColor] = useState(slide.textColor || '');
 
     // Reset form when slide changes
     useEffect(() => {
@@ -30,6 +31,7 @@ const SlideEditor: React.FC<Props> = ({
         setContent(slide.content);
         setSpeakerNotes(slide.speakerNotes);
         setLayout(slide.layout);
+        setTextColor(slide.textColor || '');
     }, [slide]);
 
     const handleSave = () => {
@@ -38,6 +40,7 @@ const SlideEditor: React.FC<Props> = ({
             content,
             speakerNotes,
             layout,
+            textColor: textColor || undefined,
             // Keep the generated image
             generatedImage: slide.generatedImage,
             // Auto-generate imagePrompt from content
@@ -109,6 +112,37 @@ const SlideEditor: React.FC<Props> = ({
                             <option value={SlideLayout.Chart}>Chart</option>
                             <option value={SlideLayout.Statement}>Statement</option>
                         </select>
+                    </div>
+
+                    {/* Text Color */}
+                    <div className="flex items-center gap-4">
+                        <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+                            <Type className="w-4 h-4" /> Text Color
+                        </label>
+                        <div className="flex items-center gap-2">
+                            <input
+                                type="color"
+                                className="w-8 h-8 rounded border border-slate-300 cursor-pointer"
+                                value={textColor || '#000000'}
+                                onChange={(e) => setTextColor(e.target.value)}
+                            />
+                            <input
+                                type="text"
+                                className="w-24 px-2 py-1 border border-slate-300 rounded text-sm"
+                                placeholder="#000000"
+                                value={textColor}
+                                onChange={(e) => setTextColor(e.target.value)}
+                            />
+                            {textColor && (
+                                <button
+                                    onClick={() => setTextColor('')}
+                                    className="text-xs text-slate-500 hover:text-red-500"
+                                >
+                                    Reset
+                                </button>
+                            )}
+                        </div>
+                        <span className="text-xs text-slate-400">Override presentation default</span>
                     </div>
 
                     {/* Content / Bullet Points */}

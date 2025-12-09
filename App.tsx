@@ -231,6 +231,7 @@ const App: React.FC = () => {
               slide={currentSlide}
               theme={presentation.theme}
               customBackground={presentation.customBackground}
+              textColor={presentation.textColor}
               onGenerateImage={handleGenerateImage}
               isGeneratingImage={generatingImages[currentSlide.id]}
             />

@@ -19,7 +19,8 @@ const InputForm: React.FC<Props> = ({ onGenerate, isGenerating, progress = 0 }) 
     slideCount: 8,
     theme: Theme.CorporateBlue,
     contentModel: '',
-    customBackground: ''
+    customBackground: '',
+    textColor: ''
   });
   const [contentModels, setContentModels] = useState<OpenRouterModel[]>([]);
   const [loadingModels, setLoadingModels] = useState(true);
@@ -227,6 +228,38 @@ const InputForm: React.FC<Props> = ({ onGenerate, isGenerating, progress = 0 }) 
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Text Color Picker */}
+        <div className="flex items-center gap-4">
+          <label className="text-sm font-medium text-slate-700 flex items-center gap-2">
+            <Type className="w-4 h-4" /> Text Color
+          </label>
+          <div className="flex items-center gap-2">
+            <input
+              type="color"
+              className="w-10 h-10 rounded border border-slate-300 cursor-pointer"
+              value={settings.textColor || '#000000'}
+              onChange={e => setSettings({ ...settings, textColor: e.target.value })}
+            />
+            <input
+              type="text"
+              className="w-24 px-2 py-1 border border-slate-300 rounded text-sm"
+              placeholder="#000000"
+              value={settings.textColor || ''}
+              onChange={e => setSettings({ ...settings, textColor: e.target.value })}
+            />
+            {settings.textColor && (
+              <button
+                type="button"
+                onClick={() => setSettings({ ...settings, textColor: '' })}
+                className="text-xs text-slate-500 hover:text-red-500"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+          <span className="text-xs text-slate-400">Leave empty for theme default</span>
         </div>
 
         {/* Custom Background */}
