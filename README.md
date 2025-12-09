@@ -1,20 +1,78 @@
-<div align="center">
-<img width="1200" height="475" alt="GHBanner" src="https://github.com/user-attachments/assets/0aa67016-6eaf-458a-adb2-6e31a0763ed6" />
-</div>
+# SlideGen AI
 
-# Run and deploy your AI Studio app
+AI-powered presentation generator. Enter a topic and let AI create slide content and illustrations automatically.
 
-This contains everything you need to run your app locally.
+## Features
 
-View your app in AI Studio: https://ai.studio/apps/drive/1UqzyHSm3P-apyp3CbDH6F5DNvZrs74Rj
+- **Auto-generate content** - Uses OpenRouter (free models) to generate slide content
+- **AI image generation** - Cloudflare Workers AI integration with multiple models (Stable Diffusion XL, v1.5)
+- **Slide editor** - Visual editor to modify titles, content, and speaker notes
+- **PPTX export** - Export to standard PowerPoint format
 
-## Run Locally
+## Installation
 
-**Prerequisites:**  Node.js
+**Requirements:** Node.js 18+
 
+```bash
+# Install dependencies
+npm install
+```
 
-1. Install dependencies:
-   `npm install`
-2. Set the `GEMINI_API_KEY` in [.env.local](.env.local) to your Gemini API key
-3. Run the app:
-   `npm run dev`
+## Configuration
+
+Create `server/.env` file with:
+
+```env
+# OpenRouter API Key (https://openrouter.ai/keys)
+OPENROUTER_API_KEY=sk-or-v1-xxxxx
+
+# Cloudflare Image API
+CF_IMAGE_API_URL=https://your-worker.workers.dev/
+CF_IMAGE_API_KEY=your-api-key
+```
+
+## Running the Application
+
+Open 2 terminals:
+
+```bash
+# Terminal 1 - Frontend (Vite)
+npm run dev
+
+# Terminal 2 - Backend API
+npm run server
+```
+
+- Frontend: http://localhost:5173
+- Backend: http://localhost:3001
+
+## Project Structure
+
+```
+├── App.tsx              # Main application
+├── components/          # React components
+│   ├── InputForm.tsx    # Topic input form
+│   ├── SlidePreview.tsx # Slide display
+│   └── SlideEditor.tsx  # Slide editor
+├── services/
+│   └── geminiService.ts # API calls
+├── server/
+│   ├── index.js         # Express server
+│   └── .env             # Environment variables
+└── utils/
+    └── pptGenerator.ts  # PPTX export
+```
+
+## API Endpoints
+
+| Endpoint | Method | Description |
+|----------|--------|-------------|
+| `/api/models` | GET | List image models |
+| `/api/generate-image` | POST | Generate image |
+| `/api/openrouter/models` | GET | List free LLM models |
+| `/api/openrouter/generate` | POST | Generate content |
+| `/api/health` | GET | Health check |
+
+## License
+
+MIT
